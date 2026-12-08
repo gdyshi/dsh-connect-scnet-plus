@@ -1,3 +1,32 @@
+# dsh-connect-scnet-plus 1.2.0 
+
+每日签到（活动福利）。SCNet 客户端里的「活动福利 → 每日免费领 3000 万 Tokens」每天要点一次，
+现在插件可以替你点：`node lib/bin.js checkin`。
+
+## 1.2.0 的重点
+
+### 1. 一条命令领今日福利
+
+```sh
+node lib/bin.js checkin --dry-run   # 只查询今日领取状态，不领取
+node lib/bin.js checkin             # 执行一次每日签到（幂等，可重复跑）
+```
+
+签到走客户端保存的自动登录凭据（`%APPDATA%/scnet-client/config.json` 的 `desktopAutoLogin`，
+AES-256-GCM，插件只解密用于登录换取会话 Cookie，不写回、不落盘明文），协议细节见
+[docs/TECHNICAL.md](docs/TECHNICAL.md) 的「每日签到」一节。
+
+### 2. 幂等与调度照搬 WorkBuddy 的成熟设计
+
+- **幂等以服务端为准**：先查领取状态，`status: 20`（今日已领取）与本地记录任一确认即短路，绝不重复领取；
+- **本地日切**：状态持久化在 `~/.dsh-connect-scnet-plus/checkin-state.json`，跨天自动重置；
+- **失败退避**：退避梯队 `[30s, 60s, 2m, 5m, 15m]`，梯队耗尽后转入 30 分钟尾部节奏，适合挂在定时任务里反复跑；
+- **不 eligible 的活动自动跳过**（如双十一钜惠），逐活动报告状态。
+
+想每天自动签到，用系统定时任务或 DSH 计划任务调用上面的命令即可。
+
+---
+
 # dsh-connect-scnet-plus 1.1.0 
 
 授权每天自检 + 网关报错「说人话」。起因是一条现场反馈：「SCNet 网络提示错误，应该是授权到期了」。

@@ -18,6 +18,7 @@
 - **授权每天自检**：每天用当前 key 探测一次网关（`GET /models`），把「授权还有效吗」写进诊断与详情页；网关返回 401 时立即重扫凭据，重新登录后不用重启 DSH。
 - **报错说人话**：转发失败会区分「授权失效 / 证书问题 / 超时 / 网络不可达 / 上游故障」，并给出对应动作，不再一律显示成「网络错误」。
 - **重新登录不用重启**：凭据每 5 分钟自动重扫。
+- **每日签到（活动福利）**：`node lib/bin.js checkin` 自动领取客户端「每日免费领 3000 万 Tokens」活动——幂等（以服务端 `status: 20` 为准）、本地日切、失败退避、状态持久化，重复执行不会重复领取。
 
 ## 与基础版的区别
 
@@ -69,6 +70,7 @@ CI 在 Node 22.19 / 24 × Ubuntu / Windows 上运行，任何矩阵腿失败都�
 
 - `~/.sclaw/agent/scnet-credentials/*.json`（读 `type: "api_key"` 的 key）
 - `~/.sclaw/agent/models.json`（读模型目录）
+- `%APPDATA%/scnet-client/config.json`（每日签到读 `desktopAutoLogin` 加密凭据，仅解密用于登录换取会话，不写回、不落盘明文）
 
 日志与诊断输出中的 key 一律脱敏（前 6 后 4）。sk-key 只在本机 loopback shim 内注入，不进入 DSH 设置文件。
 
@@ -76,7 +78,14 @@ CI 在 Node 22.19 / 24 × Ubuntu / Windows 上运行，任何矩阵腿失败都�
 
 ```sh
 node lib/bin.js        # 凭据 / 目录 / 网关连通性 / 模型启用状态 / pi-ai 版本
+node lib/bin.js checkin --dry-run   # 只查询今日领取状态，不领取
+node lib/bin.js checkin             # 执行一次每日签到（幂等，可重复跑）
 ```
+
+每日签到通过客户端保存的自动登录凭据换取一次性会话 Cookie 后调用活动网关
+（协议细节见 [docs/TECHNICAL.md](docs/TECHNICAL.md)）；签到状态持久化在
+`~/.dsh-connect-scnet-plus/checkin-state.json`，当天已领取就直接短路。
+想每天自动跑，用系统定时任务或 DSH 计划任务调用上面的命令即可。
 
 
 ## pi-ai 版本：自动适配，不需要手动对齐

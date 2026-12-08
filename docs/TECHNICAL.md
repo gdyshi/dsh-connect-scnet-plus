@@ -24,6 +24,19 @@ scnet 客户端把 OpenAI 兼容的 LLM 网关留在本机工具链里:
 
 浏览器端卡片照 `dsh-connect-workbuddy` 的结构实现:`inject: ["slots","locale"]`,软获取 `configForms`,`whileServed` 绑定命名空间,注册进 `plugins.bundle.config` 槽位,消费宿主传入的表单快照。
 
+## 每日签到（活动福利 · 每日免费领 3000 万 Tokens）
+
+从客户端 4.2.x 逆向出的协议（逆向自 `%TEMP%\scnet-423\resources\app.asar` 的 i18n 命名空间 `activityBenefits` 与 pinia store `activity-benefits`）：
+
+1. **凭据**：客户端把自动登录凭据用 AES-256-GCM 加密存在 `%APPDATA%/scnet-client/config.json` 的 `desktopAutoLogin`：`key = sha256(JSON.stringify(["local-v1:", baseUrl, userId]))`，`blob = base64(iv[12] | authTag[16] | ciphertext)`，明文 `{username, password}`。
+2. **会话**：`POST {base}/ac/api/auth/loginDesktopClient.action`（表单 username/password）→ 响应 `Set-Cookie: Token=<uuid>`（网关**只认**这个会话 Cookie，不认客户端 JWT）。
+3. **活动列表**：`POST {base}/acx/operation/market/activity/published/list`，body `{activityType:"clientActivity", status:"enable", page:1, size:20, …}` → `records[]`（`marketActivityId`、`eligible`、`activityGoals`…）。
+4. **领取状态**：`POST {base}/acx/market/coupon/redeem-status`，body `{activityCode}` → `data.status`，**20 = 今日已领取**（幂等的唯一事实来源，与客户端 `claimed` 判定一致）。
+5. **领取**：`POST {base}/acx/market/coupon/claim-and-redeem`，body `{activityCode}`。
+
+调度规则照搬 `dsh-connect-workbuddy` 的 auto-checkin 设计（`lib/checkin.js` 纯逻辑 + `lib/checkin-client.js` 网络侧）：本地日切（`localDayKey`）、退避梯队 `[30s,60s,2m,5m,15m]`、梯队耗尽后 30 分钟尾部节奏、状态持久化在 `~/.dsh-connect-scnet-plus/checkin-state.json`、当天已领取（本地或服务端任一确认）即短路。`scripts/checkin.test.mjs` 用假凭据断言纯规则与解密形状；真实网络流程由 `node lib/bin.js checkin` 手动联调（不进门禁）。
+
+
 ## 凭据只读声明
 
 本插件 **只读** 以下文件,**绝不写入** 任何客户端文件、sclaw 目录或宿主配置:
