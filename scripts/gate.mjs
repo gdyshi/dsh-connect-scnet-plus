@@ -91,6 +91,13 @@ export const GATES = [
     about: "用两代真实 estimator 复算适配输出：旧版 system 消息崩溃必须被修复覆盖"
   },
   {
+    name: "checkin",
+    lane: "fast",
+    script: "scripts/checkin.test.mjs",
+    timeoutMs: 30_000,
+    about: "每日签到：本地日切、退避梯队 + 尾部节奏、幂等 fold、desktopAutoLogin 解密形状（纯内存）"
+  },
+  {
     name: "thinking",
     lane: "fast",
     script: "scripts/thinking-context.test.mjs",

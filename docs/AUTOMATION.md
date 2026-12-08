@@ -29,11 +29,12 @@ Exit codes: `0` all green, `1` failure or timeout, `2` usage error.
 |---|---|---|---|
 | syntax | `scripts/check-syntax.mjs` | every `lib/*.js` and `scripts/*.mjs` with `node --check` (parse only, never executes), plus static validation that relative imports point at real files | fast |
 | unit | `scripts/selftest.mjs` | credential discovery, catalog and selection semantics, loopback shim behaviour (26 assertions) | fast |
-| auth | `scripts/auth-health.test.mjs` | authorization health: failure layering (401/403 vs TLS vs timeout vs unreachable vs 5xx), the once-a-day check, one credential re-scan after a 401 | fast |
+| auth | `scripts/auth-health.test.mjs` | authorization health: failure tiering (401/cert/timeout/unreachable), daily recheck, credential re-scan after a 401 (pure in-memory) | fast |
 | replay | `scripts/replay-semantics.test.mjs` | cross-provider history replay: own `dsh-foreign` identity repair, foreign thinking dropped, same-route kept, deformed shapes hardened | fast |
 | rescue | `scripts/context-rescue.test.mjs` | context-overflow rescue: fold budget, tail shrinking, per-session de-duplication, bypass conditions, error event forwarded unchanged | fast |
 | pi-ai | `scripts/pi-ai-runtime.test.mjs` | pi-ai generation detection (0.87+/1.x vs older) and transcript fold/expand, idempotence, round trip | fast |
 | pi-ai-contract | `scripts/pi-ai-contract.test.mjs` | Replays both generations' real estimators against the adapter output: the legacy `reading 'length'` crash on a system message must be covered by the fix (mutation-verified) | fast |
+| checkin | `scripts/checkin.test.mjs` | Daily check-in rules: local day cut, backoff ladder + tail cadence, idempotent fold semantics, status-20 claim detection, and the `desktopAutoLogin` AES-256-GCM decrypt shape (pure in-memory) | fast |
 | thinking | `scripts/thinking-context.test.mjs` | Thinking-tier mapping (thinkingMode → thinkingLevelMap), shrink-only context budgets, and the two history-thinking switches | fast |
 | thinking-wire | `scripts/thinking-wire.test.mjs` | The request body real pi-ai emits: chosen tier → `thinking`/`reasoning_effort`, `off` → `thinking{disabled}`; skips without the peer | fast |
 | docs | `scripts/verify-docs.mjs` | relative links and `#anchors`, code-fence balance, English/Chinese heading parity, README and detail-doc budgets | fast |
